@@ -1,3 +1,11 @@
+## [1.0.1](https://github.com/Emmraan/one-router/compare/v1.0.0...v1.0.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **cli:** skip Windows reserved listener ports ([2b07f53](https://github.com/Emmraan/one-router/commit/2b07f535f8fc83e63091929ea25cfc23ea89cb18))
+* **web:** wait for logout before redirecting ([a940f92](https://github.com/Emmraan/one-router/commit/a940f925271b811f805de6c8db8289aafb49eb77))
+
 # 1.0.0 (2026-11-29)
 
 

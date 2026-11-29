@@ -1,6 +1,6 @@
 {
   "name": "onerouter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Self-hosted AI chat workspace and OpenAI-compatible gateway",
   "license": "MIT",
   "type": "module",
