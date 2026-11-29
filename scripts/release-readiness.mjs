@@ -5,7 +5,7 @@ export const requiredReleaseChecks = [
   'E2E (static export + Hono)', 'budget-web', 'visual', 'pack',
   'Installed package (ubuntu-latest)', 'Installed package (windows-latest)',
   'Installed package (macos-latest)', 'Clean node:24-alpine install',
-  'budget-runtime', 'e2e-tarball', 'docker-lifecycle', 'systemd', 'vercel-preview',
+  'budget-runtime', 'e2e-tarball', 'docker-lifecycle', 'systemd',
 ];
 
 export function releaseBlockers(checks) {

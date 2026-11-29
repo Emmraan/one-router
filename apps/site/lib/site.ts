@@ -1,4 +1,4 @@
-export const siteUrl = 'https://one-router-lac.vercel.app';
+export const siteUrl = 'https://one-router-docs.vercel.app';
 export const repository = 'https://github.com/Emmraan/one-router';
 export const npmPackage = 'https://www.npmjs.com/package/onerouter';
 export const vercelDeploy = `https://vercel.com/new/clone?${new URLSearchParams({
