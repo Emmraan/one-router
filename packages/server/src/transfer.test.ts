@@ -14,6 +14,13 @@ afterEach(async () => {
 
 const PASSPHRASE = 'correct horse battery staple';
 const FILE_BYTES = 'archived attachment';
+const S3_ENV = {
+  storage: 's3',
+  s3: {
+    endpoint: 'https://storage.example.com', region: 'auto', bucket: 'test-attachments',
+    accessKeyId: 'fixture-access', secretAccessKey: 'fixture-secret', forcePathStyle: true,
+  },
+} as const;
 
 async function switchContext(options: Parameters<typeof createTestContext>[0] = {}) {
   await context.close();
@@ -293,5 +300,40 @@ describe('external attachment storage', () => {
     const payload = (await response.json()) as { code: string; error: string };
     expect(payload.code).toBe('STORAGE_UNAVAILABLE');
     expect(payload.error).toContain('S3_BUCKET');
+  });
+
+  it.each([
+    { reason: 'S3 rejects the write', code: 'S3_UPLOAD_REJECTED', storageStatus: 403 },
+    { reason: 'the S3 request fails', code: 'S3_UPLOAD_REQUEST_FAILED', storageStatus: undefined },
+    { reason: 'the metadata insert fails', code: 'ATTACHMENT_METADATA_WRITE_FAILED', storageStatus: undefined },
+  ])('logs the upload stage when $reason without exposing upstream details', async ({ code, storageStatus }) => {
+    const privateDetail = 'arbitrary-private-storage-detail';
+    await switchContext({ env: S3_ENV, fetch: async (_input, init) => {
+      if (init?.method === 'DELETE') return new Response(null, { status: 204 });
+      if (storageStatus) return new Response(privateDetail, { status: storageStatus });
+      if (code === 'S3_UPLOAD_REQUEST_FAILED') throw new Error(privateDetail);
+      return new Response(null, { status: 200 });
+    } });
+    if (code === 'ATTACHMENT_METADATA_WRITE_FAILED') {
+      await context.db.client.execute(`CREATE TRIGGER reject_upload BEFORE INSERT ON attachments
+        BEGIN SELECT RAISE(ABORT, '${privateDetail}'); END`);
+    }
+    const form = new FormData();
+    form.set('file', new File(['hello'], 'notes.txt', { type: 'text/plain' }));
+    const response = await context.request('/api/files', { method: 'POST', body: form });
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: 'Server error', code: 'INTERNAL_ERROR', requestId: response.headers.get('x-request-id'),
+    });
+    const log = context.logs.at(-1);
+    expect(log).toMatchObject({
+      path: '/api/files', status: 500, requestId: response.headers.get('x-request-id'), code,
+    });
+    expect(log?.storageStatus).toBe(storageStatus);
+    expect(JSON.stringify(log)).not.toContain(privateDetail);
+    expect(JSON.stringify(log)).not.toContain(S3_ENV.s3.secretAccessKey);
+    expect((await context.db.client.execute('SELECT id FROM attachments')).rows).toHaveLength(0);
+    expect(context.fetchCalls.map(({ init }) => init?.method))
+      .toEqual(code === 'ATTACHMENT_METADATA_WRITE_FAILED' ? ['PUT', 'DELETE'] : ['PUT']);
   });
 });

@@ -17,6 +17,16 @@ export class HttpError extends Error {
   }
 }
 
+export class AttachmentUploadError extends Error {
+  constructor(
+    readonly code: 'S3_UPLOAD_REQUEST_FAILED' | 'S3_UPLOAD_REJECTED' | 'ATTACHMENT_METADATA_WRITE_FAILED',
+    readonly storageStatus?: number,
+  ) {
+    super(code);
+    this.name = 'AttachmentUploadError';
+  }
+}
+
 function statusCode(status: number): string {
   if (status === 400) return 'INVALID_REQUEST';
   if (status === 401) return 'UNAUTHENTICATED';
@@ -73,7 +83,7 @@ export function mapError(error: unknown): MappedError {
 }
 
 export function errorCode(error: unknown): string {
-  if (error instanceof HttpError) return error.code;
+  if (error instanceof HttpError || error instanceof AttachmentUploadError) return error.code;
   if (isCoreError(error)) return error.code;
   if (error instanceof ZodError) return 'VALIDATION_ERROR';
   return 'INTERNAL_ERROR';
