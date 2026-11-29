@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 
 export const requiredReleaseChecks = [
-  'Quality (Node 24)', 'Quality (Node 26)', 'Integration (temp libSQL)',
+  'Quality (Node 24)', 'Quality (Node 26)', 'Docs', 'Integration (temp libSQL)',
   'E2E (static export + Hono)', 'budget-web', 'visual', 'pack',
   'Installed package (ubuntu-latest)', 'Installed package (windows-latest)',
   'Installed package (macos-latest)', 'Clean node:24-alpine install',
@@ -31,7 +31,9 @@ async function main() {
     if (page === 10) throw new Error('Too many checks to verify safely');
   }
   const blockers = releaseBlockers(checks);
-  if (blockers.length) throw new Error(`Release blocked: ${blockers.join(', ')}`);
+  if (blockers.length) {
+    throw new Error(`Release blocked: ${blockers.join(', ')}. Run CI checks, CLI package, and Release verification on the selected main revision.`);
+  }
   console.log('All required checks verified for this revision.');
 }
 

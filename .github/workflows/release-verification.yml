@@ -2,25 +2,57 @@ name: Release verification
 
 on:
   push:
-    branches: [main, 'phase-*']
+    branches: [main]
+    paths: &verification-paths
+      - '.github/workflows/release-verification.yml'
+      - 'docker/**'
+      - 'packages/cli/templates/**'
+      - 'scripts/ci-scope.mjs'
+      - 'scripts/deployment-smoke.mjs'
+      - 'scripts/docker-smoke.sh'
+      - 'scripts/docs-command.mjs'
+      - 'scripts/docs-commands.json'
+      - 'scripts/e2e-provider-stub.mjs'
+      - 'scripts/e2e-tarball.mjs'
+      - 'scripts/runtime-budget.mjs'
+      - 'scripts/systemd-smoke.sh'
+      - 'scripts/target-smoke.mjs'
+  pull_request:
+    branches: [main]
+    paths: *verification-paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-verification-${{ github.ref }}
+  group: release-verification-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.scope.outputs.checks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: scope
+        run: node scripts/ci-scope.mjs
+
   budget-runtime:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).runtime
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -30,13 +62,13 @@ jobs:
       - run: pnpm budget:runtime
 
   e2e-tarball:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).tarball
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -48,10 +80,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/target"
           pnpm -C packages/cli pack --pack-destination "$RUNNER_TEMP/target"
           cp scripts/{target-smoke,deployment-smoke}.mjs "$RUNNER_TEMP/target/"
-          docker run --rm -v "$RUNNER_TEMP/target:/input:ro" node:24-alpine sh -ec '
+          docker run --rm -e "PNPM_VERSION=$(pnpm --version)" -v "$RUNNER_TEMP/target:/input:ro" node:24-alpine sh -ec '
             mkdir /smoke && cd /smoke
-            corepack enable && corepack prepare pnpm@10.33.2 --activate
-            pnpm add /input/*.tgz
+            corepack "pnpm@$PNPM_VERSION" add /input/*.tgz
             node /input/target-smoke.mjs /smoke/node_modules/onerouter/dist/index.js
           '
       - name: Install Chromium for the packed browser suite
@@ -74,6 +105,8 @@ jobs:
           retention-days: 7
 
   docker-lifecycle:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).docker
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -81,8 +114,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -103,13 +134,13 @@ jobs:
           retention-days: 7
 
   systemd:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).systemd
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
