@@ -21,7 +21,10 @@ async function bind(server: ReturnType<typeof createServer>, host: string, reque
       await promise;
       return port;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw new CliError('Could not bind the HTTP listener');
+      const code = (error as NodeJS.ErrnoException).code;
+      // Windows reports reserved ports as EACCES, even if no listener is visible.
+      if (code === 'EADDRINUSE' || (process.platform === 'win32' && code === 'EACCES')) continue;
+      throw new CliError(code ? `Could not bind the HTTP listener (${code})` : 'Could not bind the HTTP listener');
     } finally {
       server.off('error', reject);
       server.off('listening', resolve);
