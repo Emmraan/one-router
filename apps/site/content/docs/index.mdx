@@ -9,7 +9,7 @@ ONE ROUTER combines an AI chat workspace and an OpenAI-compatible gateway. You r
 
 | | Local | VPS | Vercel |
 | --- | --- | --- | --- |
-| Install | [`npx onerouter`](/docs/quick-start/) after the first npm release; [build from source](/docs/installation/#build-from-source) now | [Compose start command](/docs/docker/#start-with-compose) or [systemd enable command](/docs/systemd/#enable-the-service) behind HTTPS | [Import the Git repository in Vercel](/docs/vercel/#configure-the-project) |
+| Install | [GitHub Release or npm](/docs/installation/#install-the-cli); [build from source](/docs/installation/#build-from-source) | [Compose start command](/docs/docker/#start-with-compose) or [systemd enable command](/docs/systemd/#enable-the-service) behind HTTPS | [Import the Git repository in Vercel](/docs/vercel/#configure-the-project) |
 | Database | Local libSQL (SQLite); optional Turso | Local libSQL (SQLite); optional Turso | Turso required |
 | Attachments | Encrypted SQLite BLOBs | Encrypted filesystem; optional S3-compatible bucket | S3-compatible bucket required for uploads |
 | First password | CLI prints a generated password once, or use `INITIAL_PASSWORD` | Set `INITIAL_PASSWORD`, or get the generated password from the service log | Set `INITIAL_PASSWORD` before the first request |

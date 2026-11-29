@@ -12,6 +12,7 @@ export interface LogEntry {
   status: number;
   durationMs: number;
   code?: string;
+  storageStatus?: number;
 }
 
 export type Logger = (entry: LogEntry) => void;

@@ -1,6 +1,7 @@
 import { AwsV4Signer } from 'aws4fetch';
 import type { FetchLike } from '@one-router/core';
 import type { S3Config } from '../env';
+import { AttachmentUploadError } from '../errors';
 import type { ObjectStorage } from './filesystem';
 
 function objectUrl(config: S3Config, key: string): string {
@@ -37,9 +38,11 @@ export function createS3Storage(config: S3Config, fetchImpl?: FetchLike): Object
   };
   return {
     async put(key, bytes) {
-      const response = await request('PUT', key, new Uint8Array(bytes));
-      await response.body?.cancel();
-      if (!response.ok) throw new Error('Unable to store file');
+      const response = await request('PUT', key, new Uint8Array(bytes)).catch(() => {
+        throw new AttachmentUploadError('S3_UPLOAD_REQUEST_FAILED');
+      });
+      await response.body?.cancel().catch(() => undefined);
+      if (!response.ok) throw new AttachmentUploadError('S3_UPLOAD_REJECTED', response.status);
     },
     async get(key) {
       const response = await request('GET', key);

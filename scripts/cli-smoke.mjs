@@ -115,8 +115,10 @@ try {
     return command.split(' ').slice(1);
   };
   if (docs) {
-    // Registry spellings are checked against the names in the installed tarball.
+    // Check the public install examples against the locally installed tarball.
     const { name, bin } = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
+    assert.equal(docCommand('github-install'),
+      `npm install -g https://github.com/Emmraan/one-router/releases/latest/download/${name}.tgz\none-router`);
     assert.equal(docCommand('npm-quick-start'), `npx ${name}`);
     assert.equal(bin[name], bin['one-router']);
     assert.equal(docCommand('npm-install'), `npm i -g ${name}\none-router --version`);

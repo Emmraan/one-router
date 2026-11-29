@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { validateAttachment, type FetchLike } from '@one-router/core';
 import { createRepositories, type Database } from '@one-router/db';
 import { maxUploadBytes, type ServerEnv } from '../env';
-import { HttpError } from '../errors';
+import { AttachmentUploadError, HttpError } from '../errors';
 import { createFilesystemStorage, type ObjectStorage } from './filesystem';
 import { createS3Storage } from './s3';
 
@@ -90,9 +90,9 @@ export function createFileStore(options: { db: Database; env: ServerEnv; fetch?:
           storage: options.env.storage as 'filesystem' | 's3', objectKey,
         });
         return toStored(row);
-      } catch (error) {
+      } catch {
         await adapter.delete(objectKey).catch(() => undefined);
-        throw error;
+        throw new AttachmentUploadError('ATTACHMENT_METADATA_WRITE_FAILED');
       }
     },
     async read(owner, id) {

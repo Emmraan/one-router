@@ -1,4 +1,5 @@
 {
+  "github-install": { "shell": "sh", "test": "cli", "command": "npm install -g https://github.com/Emmraan/one-router/releases/latest/download/onerouter.tgz\none-router" },
   "npm-quick-start": { "shell": "sh", "test": "cli", "command": "npx onerouter" },
   "npm-install": { "shell": "sh", "test": "cli", "command": "npm i -g onerouter\none-router --version" },
   "npm-uninstall": { "shell": "sh", "test": "cli", "command": "npm uninstall -g onerouter" },

@@ -223,6 +223,7 @@ Root: `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `tsconfig.base.json`,
 - **Depends:** P9.
 - **Run:** full gate; E2E same suite on packed tarball clean Node 24, Docker image, Vercel preview; Docker lifecycle; OS conformance; budgets JS/CSS/image/memory/p95/cold start; pen tester pass (AGENTS table); fix critical/high with tests, record others; CSP/no `unsafe-inline`/nosniff/cache/HSTS docs; supply chain audit/lockfile/postinstall; semantic-release workflow (npm only if `NPM_TOKEN`); manual pre-release checklist (provider smoke owner-run; real VPS/TLS declined -> unverified; backup/restore; upgrade N-1; uninstall); SC-1-SC-23 except SC-19; PROGRESS final; tag.
 - **Exit:** MVP released; required jobs green; unverified items recorded.
+- **Owner-approved deviation:** Closing Phase 10 with the required automated jobs and hosted HTTP smoke. Hosted browser and cold-start checks and remaining manual sign-off are deferred; see [release evidence](RELEASE.md).
 - **Landing:** final copy check.
 
 ## 4. Traceability
