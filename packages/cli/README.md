@@ -9,4 +9,4 @@ Run `npx onerouter` for a local session, or `npm i -g onerouter` to install both
 - `one-router config --path`: find the active config file.
 - `one-router user reset-password`: recover the owner account with the existing database and key.
 
-[Documentation](https://one-router-lac.vercel.app/docs/) · [Source](https://github.com/Emmraan/one-router) · [MIT License](./LICENSE)
+[Documentation](https://one-router-docs.vercel.app/docs/) · [Source](https://github.com/Emmraan/one-router) · [MIT License](./LICENSE)

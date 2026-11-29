@@ -1,0 +1,57 @@
+name: Deploy landing and docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/site/**'
+      - 'packages/ui/**'
+      - 'scripts/docs-commands.json'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - '.github/workflows/docs-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: docs-production
+      url: https://one-router-docs.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Build and deploy the docs project to production
+        env:
+          VERCEL_TELEMETRY_DISABLED: '1'
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_DOCS_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_DOCS_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_DOCS_TOKEN }}
+        run: |
+          if [[ -z "$VERCEL_ORG_ID" || -z "$VERCEL_PROJECT_ID" || -z "$VERCEL_TOKEN" ]]; then
+            echo '::error::Set VERCEL_DOCS_ORG_ID, VERCEL_DOCS_PROJECT_ID and VERCEL_DOCS_TOKEN in the docs-production environment.'
+            exit 1
+          fi
+          pnpm dlx vercel@68.0.0 pull --yes --environment=production --token "$VERCEL_TOKEN"
+          node -e 'if (require("./.vercel/project.json").settings?.rootDirectory !== "apps/site") { console.error("Set the Vercel docs project Root Directory to apps/site."); process.exitCode = 1; }'
+          pnpm dlx vercel@68.0.0 build --prod --yes --token "$VERCEL_TOKEN"
+          pnpm dlx vercel@68.0.0 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN"

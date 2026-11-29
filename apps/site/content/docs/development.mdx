@@ -18,6 +18,12 @@ pnpm --filter @one-router/site dev
 
 Open [http://localhost:3001/docs/](http://localhost:3001/docs/). The content lives under `apps/site/content/docs`. `pnpm --filter @one-router/site build` exports the landing and docs to `apps/site/out/`; a static host can serve that folder with directory index support. Search uses the exported index and runs in the browser.
 
+## Publish the project site
+
+GitHub Actions deploys [the project site](https://one-router-docs.vercel.app/) when the landing, docs, or their build inputs change on `main`. The **Deploy landing and docs** workflow can also be run manually from `main`.
+
+In the existing Vercel `one-router-docs` project, set the framework to Next.js, set the Root Directory to `apps/site`, and enable **Include source files outside of the Root Directory** for the shared UI and workspace files. Disable Vercel's own Git deployments so GitHub Actions is the only automatic publisher. In the GitHub Actions `docs-production` environment, set `VERCEL_DOCS_ORG_ID`, `VERCEL_DOCS_PROJECT_ID`, and `VERCEL_DOCS_TOKEN` for that Vercel project.
+
 ## Check changes
 
 ```sh verify="dev-gates"

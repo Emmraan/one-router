@@ -111,7 +111,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const result = evaluateRuntimeBudget(measured);
     for (const check of result.checks) console.log(`${check.ok ? 'PASS' : 'FAIL'} ${check.label}: ${check.actual.toFixed(1)} / ${check.limit}`);
     console.log(`Local bootstrap: ${measured.startupMs.toFixed(1)} ms (diagnostic, not the Vercel cold-start budget).`);
-    console.log('Fresh local database; 10 warmups, 50 authenticated requests. Vercel cold start requires separate preview evidence.');
+    console.log('Fresh local database; 10 warmups, 50 authenticated requests.');
     if (!result.ok) process.exitCode = 1;
   } catch {
     console.error('Runtime budget failed; build the CLI and verify local process measurement tools are available.');
