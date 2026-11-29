@@ -23,11 +23,13 @@ export function checksForChanges(files) {
     'pnpm-workspace.yaml', 'tsconfig*.json', 'turbo.json', 'vitest.config.ts', 'scripts/{ci-scope,ci-run}.mjs',
   );
   const fullRelease = files === null || changed('.github/workflows/release-verification.yml', 'scripts/ci-scope.mjs');
-  const appPaths = paths.filter((file) => posix.matchesGlob(file, 'apps/web/**') &&
-    !posix.matchesGlob(file, 'apps/web/{e2e/**,playwright*.ts}'));
+  const webChecks = 'apps/web/{e2e/**,playwright*.ts}';
+  const appPaths = paths.filter((file) => posix.matchesGlob(file, 'apps/web/**') && !posix.matchesGlob(file, webChecks));
   const ui = sourceChanged('packages/ui/**');
   const web = appPaths.some((file) => !posix.matchesGlob(file, '**/*.test.ts'));
   const backend = sourceChanged('packages/{core,db,server}/**');
+  const packageConfig = changed('.npmrc', '.nvmrc', 'LICENSE', 'package.json', 'pnpm-*.yaml', 'tsconfig.base.json', 'turbo.json');
+  const releaseSources = sources.filter((file) => !posix.matchesGlob(file, '**/*.{md,mdx}') && !posix.matchesGlob(file, webChecks));
   const siteUi = paths.some((file) => posix.matchesGlob(file, 'apps/site/**') &&
     !posix.matchesGlob(file, 'apps/site/content/**'));
   const docCommands = changed('scripts/{docs-commands.json,docs-command.mjs}');
@@ -61,6 +63,10 @@ export function checksForChanges(files) {
     ),
     budget: fullCi || web || ui || sourceChanged('packages/core/**', 'scripts/{budget,client-budget}.mjs'),
     visual: allVisual || (visualWorkspace && visualSite) ? 'all' : visualWorkspace ? 'workspace' : visualSite ? 'site' : '',
+    pack: files === null || packageConfig || web || sourceChanged('packages/**') ||
+      changed('.github/workflows/cli.yml', 'scripts/{cli-smoke.mjs,docs-commands.json}'),
+    release_inputs: files === null || packageConfig || hasMatch(releaseSources, ['apps/web/**', 'packages/**']) ||
+      changed('.github/workflows/release.yml', 'release.config.mjs', 'scripts/release-candidate.mjs'),
     runtime: fullRelease || changed('scripts/runtime-budget.mjs'),
     tarball: fullRelease || deploySmoke || tarballBrowser || changed('scripts/{e2e-provider-stub,target-smoke}.mjs'),
     docker: fullRelease || deploySmoke || docCommands || tarballBrowser || changed('docker/**', 'scripts/{docker-smoke.sh,e2e-provider-stub.mjs}'),
@@ -89,7 +95,8 @@ function getChangedFiles({ GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: even
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const checks = JSON.stringify(checksForChanges(getChangedFiles(process.env)));
+  const files = process.argv.includes('--full') ? null : getChangedFiles(process.env);
+  const checks = JSON.stringify(checksForChanges(files));
   console.log(checks);
   appendFileSync(process.env.GITHUB_OUTPUT, `checks=${checks}\n`);
 }

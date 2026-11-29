@@ -1,9 +1,9 @@
 name: Release verification
 
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: &verification-paths
+    paths:
       - '.github/workflows/release-verification.yml'
       - 'docker/**'
       - 'packages/cli/templates/**'
@@ -17,9 +17,11 @@ on:
       - 'scripts/runtime-budget.mjs'
       - 'scripts/systemd-smoke.sh'
       - 'scripts/target-smoke.mjs'
-  pull_request:
-    branches: [main]
-    paths: *verification-paths
+  workflow_call:
+    inputs:
+      checks:
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -27,22 +29,27 @@ permissions:
 
 concurrency:
   group: release-verification-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      checks: ${{ steps.scope.outputs.checks }}
+      checks: ${{ inputs.checks || steps.scope.outputs.checks }}
     steps:
+      - if: inputs.checks != ''
+        run: echo 'Using the checks selected by CI.'
       - uses: actions/checkout@v4
+        if: inputs.checks == ''
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
+        if: inputs.checks == ''
         with:
           node-version: 24
       - id: scope
+        if: inputs.checks == ''
         run: node scripts/ci-scope.mjs
 
   budget-runtime:
