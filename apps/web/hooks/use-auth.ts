@@ -29,8 +29,11 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => logoutRequest(),
-    onSettled: () => {
-      queryClient.clear();
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.auth });
+      queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== queryKeys.auth[0] });
+      queryClient.getMutationCache().clear();
+      // Keep the active auth observer so the app gate sees the signed-out state.
       queryClient.setQueryData<AuthStatus>(queryKeys.auth, { authenticated: false, mustChangePassword: false });
     },
   });

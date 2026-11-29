@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import { Image as ImageIcon, FileText, AlertTriangle, X } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Sidebar } from '../../components/sidebar';
@@ -65,7 +64,6 @@ function Notice({ message, onDismiss }: { message: string; onDismiss?: () => voi
 }
 
 export default function HomePage() {
-  const router = useRouter();
   const logoutMutation = useLogout();
   const {
     sidebarOpen, setSidebarOpen, dashboardOpen, setDashboardOpen,
@@ -154,10 +152,9 @@ export default function HomePage() {
   const activeProvider = providers.find((p) => p.id === activeProviderId) ?? providers[0];
   const isTemporaryActive = Boolean(temporaryChat && activeChatId === temporaryChat.id);
 
-  const doLogout = React.useCallback(() => {
-    logoutMutation.mutate();
-    router.replace('/login');
-  }, [logoutMutation, router]);
+  const doLogout = () => {
+    if (!logoutMutation.isPending) logoutMutation.mutate();
+  };
 
   const handleLogout = () => {
     if (isTemporaryActive && activeChatMessages.length > 0) {
@@ -283,6 +280,7 @@ export default function HomePage() {
         </HeaderBar>
         <ConnectionStatus />
 
+        {logoutMutation.isError && <Notice message="Unable to sign out. Try again." onDismiss={logoutMutation.reset} />}
         {sendError && <Notice message={sendError} onDismiss={() => setSendError('')} />}
         {editError && <Notice message={editError} onDismiss={clearEditError} />}
         {temporaryError && !pendingNavigation && !logoutExitOpen && (
