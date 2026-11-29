@@ -1,12 +1,20 @@
 {
   "name": "onerouter",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Self-hosted AI chat workspace and OpenAI-compatible gateway",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=24" },
-  "bin": { "one-router": "dist/index.js", "onerouter": "dist/index.js" },
-  "files": ["dist", "templates/one-router.service"],
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "one-router": "dist/index.js",
+    "onerouter": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "templates/one-router.service"
+  ],
   "scripts": {
     "build": "node build.mjs",
     "prepack": "node build.mjs",
