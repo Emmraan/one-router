@@ -58,7 +58,8 @@ jobs:
           version: 10.33.2
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # semantic-release 26 requires Node 26.13 or newer.
+          node-version: '^26.13.0'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec turbo run build --filter=onerouter
