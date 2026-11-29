@@ -1,34 +1,18 @@
 name: Release
 
 on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  checks: read
+  workflow_call:
+    secrets:
+      NPM_TOKEN:
+        required: false
 
 concurrency:
   group: release-main
   cancel-in-progress: false
 
 jobs:
-  evidence:
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Require every check on the selected main revision
-        run: node scripts/release-readiness.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   release:
-    needs: evidence
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: release
     permissions:

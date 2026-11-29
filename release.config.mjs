@@ -1,9 +1,11 @@
+export const commitAnalyzer = '@semantic-release/commit-analyzer';
+
 export function createReleaseConfig(hasNpmToken) {
   return {
     branches: ['main'],
     tagFormat: 'v${version}',
     plugins: [
-      '@semantic-release/commit-analyzer',
+      commitAnalyzer,
       '@semantic-release/release-notes-generator',
       ['@semantic-release/changelog', { changelogFile: 'CHANGELOG.md' }],
       ['@semantic-release/npm', { pkgRoot: 'packages/cli', npmPublish: hasNpmToken, tarballDir: 'release-artifacts' }],

@@ -1,9 +1,9 @@
 name: CLI package
 
 on:
-  push:
+  pull_request:
     branches: [main]
-    paths: &cli-paths
+    paths:
       - '.github/workflows/cli.yml'
       - '.npmrc'
       - '.nvmrc'
@@ -20,17 +20,15 @@ on:
       - '!**/*.test.ts'
       - 'scripts/cli-smoke.mjs'
       - 'scripts/docs-commands.json'
-  pull_request:
-    branches: [main]
-    paths: *cli-paths
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cli-${{ github.ref }}
-  cancel-in-progress: true
+  group: cli-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   pack:

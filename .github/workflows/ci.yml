@@ -5,13 +5,17 @@ on:
     branches: [main]
     paths: &ci-paths
       - 'apps/**'
+      - 'docker/**'
       - 'packages/**'
       - 'scripts/**'
       - '.github/workflows/ci.yml'
+      - '.github/workflows/cli.yml'
+      - '.github/workflows/release-verification.yml'
       - '.github/workflows/release.yml'
       - '.npmrc'
       - '.nvmrc'
       - 'eslint.config.mjs'
+      - 'LICENSE'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -24,19 +28,25 @@ on:
       - main
     paths: *ci-paths
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the next eligible release after all checks pass on main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
-      checks: ${{ steps.scope.outputs.checks }}
+      checks: ${{ steps.full.outputs.checks || steps.scope.outputs.checks }}
+      publish: ${{ steps.release.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,9 +54,48 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: '^26.13.0'
       - id: scope
         run: node scripts/ci-scope.mjs
+      - uses: pnpm/action-setup@v4
+        if: &analyse-release >-
+          github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && fromJSON(steps.scope.outputs.checks).release_inputs) ||
+           (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+      - if: *analyse-release
+        run: pnpm install --frozen-lockfile
+      - id: release
+        if: *analyse-release
+        run: node scripts/release-candidate.mjs
+      - id: full
+        if: steps.release.outputs.publish == 'true'
+        run: node scripts/ci-scope.mjs --full
+
+  cli-package:
+    needs: changes
+    if: github.event_name != 'pull_request' && fromJSON(needs.changes.outputs.checks).pack
+    uses: ./.github/workflows/cli.yml
+
+  deployment-verification:
+    needs: changes
+    if: >-
+      github.event_name != 'pull_request' &&
+      (fromJSON(needs.changes.outputs.checks).runtime || fromJSON(needs.changes.outputs.checks).tarball ||
+       fromJSON(needs.changes.outputs.checks).docker || fromJSON(needs.changes.outputs.checks).systemd)
+    uses: ./.github/workflows/release-verification.yml
+    with:
+      checks: ${{ needs.changes.outputs.checks }}
+
+  publish:
+    needs: [changes, quality, docs, integration, e2e-local, budget-web, visual, cli-package, deployment-verification]
+    if: needs.changes.outputs.publish == 'true'
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   quality:
     needs: changes

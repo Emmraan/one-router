@@ -8,20 +8,20 @@ describe('CI changed paths', () => {
     [['apps/site/app/page.tsx'], ['docs', 'visual']],
     [['apps/web/e2e/redesign/workspace.spec.ts'], ['visual']],
     [['apps/web/e2e/features.spec.ts'], ['e2e']],
-    [['apps/web/app/page.tsx'], ['budget', 'e2e', 'visual']],
-    [['packages/server/src/app.ts'], ['e2e', 'integration']],
+    [['apps/web/app/page.tsx'], ['budget', 'e2e', 'pack', 'release_inputs', 'visual']],
+    [['packages/server/src/app.ts'], ['e2e', 'integration', 'pack', 'release_inputs']],
     [['packages/server/src/app.test.ts'], ['integration']],
     [['packages/core/src/parser.test.ts'], []],
-    [['packages/cli/src/server.ts'], []],
-    [['packages/ui/src/index.ts'], ['budget', 'docs', 'e2e', 'visual']],
+    [['packages/cli/src/server.ts'], ['pack', 'release_inputs']],
+    [['packages/ui/src/index.ts'], ['budget', 'docs', 'e2e', 'pack', 'release_inputs', 'visual']],
     [['docker/compose.yml'], ['docker']],
-    [['packages/cli/templates/one-router.service'], ['systemd']],
+    [['packages/cli/templates/one-router.service'], ['pack', 'release_inputs', 'systemd']],
     [['scripts/runtime-budget.mjs'], ['runtime']],
     [['scripts/e2e-tarball.mjs'], ['docker', 'tarball']],
-    [['scripts/docs-commands.json'], ['docker', 'docs', 'systemd']],
+    [['scripts/docs-commands.json'], ['docker', 'docs', 'pack', 'systemd']],
     [['apps/site/content/docs/docker.mdx', 'docker/compose.yml'], ['docker', 'docs']],
-    [['pnpm-lock.yaml'], ['budget', 'docs', 'e2e', 'full_ci', 'integration', 'visual']],
-    [null, ['budget', 'docker', 'docs', 'e2e', 'full_ci', 'integration', 'runtime', 'systemd', 'tarball', 'visual']],
+    [['pnpm-lock.yaml'], ['budget', 'docs', 'e2e', 'full_ci', 'integration', 'pack', 'release_inputs', 'visual']],
+    [null, ['budget', 'docker', 'docs', 'e2e', 'full_ci', 'integration', 'pack', 'release_inputs', 'runtime', 'systemd', 'tarball', 'visual']],
   ] as const)('selects the related suites for %j', (files, expected) => {
     const { visual, ...checks } = checksForChanges(files);
     const selected = Object.entries(checks).filter(([, enabled]) => enabled === true).map(([name]) => name);
@@ -46,6 +46,15 @@ describe('CI changed paths', () => {
     expect(checksForChanges(['packages/ui/src/index.ts']).visual).toBe('all');
     expect(checksForChanges(['apps/web/e2e/redesign/snapshots/win32/768/landing.png']).visual).toBe('site');
     expect(checksForChanges(['apps/web/e2e/redesign/snapshots/win32/768/login.png']).visual).toBe('workspace');
+  });
+
+  it.each([
+    [['packages/cli/README.md'], true, false],
+    [['.github/workflows/cli.yml'], true, false],
+    [['.github/workflows/release.yml'], false, true],
+    [['release.config.mjs'], false, true],
+  ] as const)('scopes package checks and release analysis for %j', (files, pack, releaseInputs) => {
+    expect(checksForChanges(files)).toMatchObject({ pack, release_inputs: releaseInputs });
   });
 });
 
