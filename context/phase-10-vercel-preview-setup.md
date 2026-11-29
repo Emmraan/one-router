@@ -1,6 +1,6 @@
 # Phase 10 Vercel preview setup and verification
 
-Use this guide to create a dedicated test deployment from `phase-10-hardening`, configure hosted verification, and collect the remaining release evidence.
+Use this guide to create a dedicated test deployment from `phase-10-hardening` and configure hosted verification for Phase 10.
 
 **Keep GitHub's default branch as `main`.** Create the Vercel project with the CLI, then let GitHub Actions deploy the checked-out phase revision. This avoids the import screen's initial branch selection. No merge or production deployment is needed.
 
@@ -305,7 +305,7 @@ For a whole-data-directory local/Docker restore, stop the service first and copy
 | `POST /api/files` returns `500` after the smoke suite logs in | Authentication and the chat write/read checks have passed. Follow the attachment troubleshooting below before rerunning. |
 | Existing data cannot be decrypted | Restore the original encryption key for that database; redeploy without generating a replacement key |
 | HTTP smoke passes but browser E2E fails | The current fixture suite is not yet adapted to hosted origins, credentials, providers, and statistics |
-| Earlier jobs are green but release remains blocked | Hosted browser/cold-start evidence and remaining owner checks still need to be completed |
+| Preview passed but the release has not started | Check the ready marker and the required jobs for the exact `main` revision. Phase 10's deferred checks are recorded in the [release checklist](RELEASE.md). |
 
 When a deployment is Ready but the smoke test cannot reach a healthy response, open `/health` on the exact Preview URL printed by that CI run while signed in to Vercel:
 
@@ -341,7 +341,7 @@ After setup, share only:
 
 Do not send password A/B, provider keys, Turso/S3 credentials, the encryption key, session cookies, or the automation bypass secret in chat.
 
-Preview setup does not authorize a merge, tag, npm publication, or release. Keep [`context/RELEASE.md`](RELEASE.md) blocked until the required revision passes verification, remaining evidence is recorded, and the owner gives final approval.
+The release workflow uses the owner approval in [`context/RELEASE.md`](RELEASE.md) and requires every automated check on the exact `main` revision. A passing phase-branch preview is evidence for that revision only.
 
 ## References
 

@@ -12,7 +12,7 @@
 | 7 | merged | phase-7-cli |
 | 8 | merged | phase-8-deployment |
 | 9 | merged | phase-9-landing-docs |
-| 10 | in progress; release blocked | phase-10-hardening |
+| 10 | approved for release | phase-10-hardening |
 
 ## Phase 0 - Workspace, gates, CI
 
@@ -138,3 +138,9 @@
 - CI: workspace and browser run 46152995631; packaged CLI run 46152995574 passed on Windows, macOS, Ubuntu, and Alpine. Docker and systemd command smoke passed in 46152047036; the temporary workflow was removed.
 - Accepted: registry install and uninstall examples are verified against the packaged tarball with pnpm until npm publication. The hosted docs and Vercel preview are pending deployment.
 - Dependencies: Fumadocs core, UI, and MDX provide static docs, search, navigation, and copy controls; parse5 reads exported HTML for link and anchor checks. The workspace did not have equivalents.
+
+## Phase 10 - Hardening and release
+
+- Work through `c9a41e9`: hardening, release gates, deployment verification, provider transport compatibility, whole-data-directory recovery, and safe attachment diagnostics. Release closeout adds the stable GitHub CLI asset and aligns installation docs.
+- Verification on `c9a41e9`: CI 46244319119, CLI package 46244319176, and Release verification 46244319132 passed, including hosted Turso/S3 smoke. Local changed-file gates passed with 695 tests.
+- Owner approved the `main` push and release with remaining hosted browser, cold-start, and manual checks deferred. The exact release revision must still pass the automated gates. See [release evidence](RELEASE.md) for deviations and findings.

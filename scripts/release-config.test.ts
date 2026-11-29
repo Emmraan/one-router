@@ -25,7 +25,7 @@ describe('release configuration', () => {
       message: 'chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}',
     }]);
     expect(config.plugins).toContainEqual(['@semantic-release/github', {
-      assets: ['release-artifacts/*.tgz'],
+      assets: [{ path: 'release-artifacts/*.tgz', name: 'onerouter.tgz' }],
     }]);
   });
 });

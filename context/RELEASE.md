@@ -1,27 +1,30 @@
 # MVP release checklist
 
-Status: Phase 10 in progress on `phase-10-hardening`. **Release blocked.**
-No MVP tag, npm publication, or GitHub release has been created.
+Status: Ready for release.
+
+The owner approved the first GitHub Release and the `main` push. The release workflow still requires all automated checks on the exact `main` revision.
 
 ## Required evidence
 
+Verified code revision: [`c9a41e9`](https://github.com/Emmraan/one-router/commit/c9a41e9a38280e1f2a9f31ec06006c70a182d617). [CI 46244319119](https://github.com/Emmraan/one-router/actions/runs/46244319119), [CLI package 46244319176](https://github.com/Emmraan/one-router/actions/runs/46244319176), and [Release verification 46244319132](https://github.com/Emmraan/one-router/actions/runs/46244319132) all passed on that revision.
+
 | Check | Evidence / remaining work |
 |---|---|
-| Full phase gate | Latest full local gate passed: 692 tests, lint (three existing warnings), typecheck, build, JS 188.1 KB gzip, CSS 7.1 KB, audit gate, docs check, shared target smoke. Code/workflow revision c82df5c: CI 46172971823 passed quality on Node 24 and 26, integration, E2E, visual, and web budget; CLI package 46172971832 passed. This subsequent checklist edit is docs-only. |
-| Shared target suite | Release verification 46172971899 passed the clean Node 24 tarball, its five browser E2E tests, production Docker lifecycle and all five browser tests including fixture cleanup, systemd, and runtime budgets. Only hosted preview failed for missing credentials. The same browser files run against the local fixture server, packed CLI, and production Docker image with a local provider stub. |
-| OS conformance | CLI package 46172971832 passed Ubuntu, Windows, macOS, and Alpine on revision c82df5c. |
-| Docker lifecycle and image | Release verification 46172971899 passed image/build/lifecycle checks and all five production browser tests, including cleanup by the image user that owns the private attachment directories. N-1 uses Phase 7 source until a previous image tag exists. |
-| systemd lifecycle | Release verification 46172971899 passed. Real VPS/TLS remains owner-declined and unverified. |
-| Vercel + Turso + S3 | Release verification 46172971899 failed at the preview credential requirement. The GitHub `deployment-preview` environment needs `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `VERCEL_TOKEN`, `VERCEL_INITIAL_PASSWORD`, `VERCEL_SMOKE_OWNER_PASSWORD`, and optional `VERCEL_AUTOMATION_BYPASS_SECRET`; the Vercel project needs Turso, encryption, and S3 configuration. Missing credentials must fail, not skip. Preview verification pending. |
-| Runtime budgets | Latest local gate: 96,100,352 bytes (about 92 MiB) idle RSS, authenticated API p95 5.5 ms over 50 samples after 10 warmups. Release verification 46172971899 passed the Ubuntu budget job. Local bootstrap is diagnostic only; Vercel cold start <=2 s still unverified. |
-| Audit / supply chain | Current audit: zero high/critical; one moderate esbuild development-server advisory, previously accepted. Lockfile changes accompany manifests. Installed lifecycle inventory found esbuild/unrs-resolver postinstall scripts; remaining dependency entries are prepare scripts, which registry installs do not execute. The first-party CLI prepack rebuilds after release versioning. Frozen CI install passed in 46172971823. |
-| Security pass | Four high findings reproduced and fixed below (findings 1, 2, 7, and 8). Final adversarial review of the remaining checklist areas found no new high or critical issues; finding 11 is accepted as low. CI 46172971823 passed, and release verification 46172971899 passed the packed and production Docker browser suites with connection-time DNS validation retained. Hosted preview remains blocked. |
-| Release automation | CLI-only semantic-release configuration; npm publish depends on NPM_TOKEN. Main-only workflow requires an explicit ready marker in this checklist and successful required check runs for the same revision, including hosted preview; skipped checks fail. The release job checks out `main`, refuses to run if `main` moved past the verified triggering SHA, sets a commit identity, and pushes the changelog commit and tag before creating the GitHub release. Configuration/readiness tests passed, including rebuilding the CLI with the version written before packing. Verification jobs are now permanent, so the required checks exist on `main`. Actual release remains blocked on hosted and owner-run evidence. |
+| Full phase gate | Full local gate on c82df5c passed with 692 tests, lint (three existing warnings), typecheck, build, JS 188.1 KB gzip, CSS 7.1 KB, audit, docs, and shared target smoke. Changed-file gates on c9a41e9 passed with 695 tests. CI 46244319119 passed Node 24 and 26 quality, integration, E2E, visual, and web budget. |
+| Shared target suite | Release verification 46244319132 passed HTTP checks against the clean Node 24 tarball, production Docker, systemd, and the hosted Vercel preview. The same five browser tests passed on the local fixture server, packed CLI, and production Docker. Hosted browser coverage remains unverified. |
+| OS conformance | CLI package 46244319176 passed Ubuntu, Windows, macOS, and Alpine. |
+| Docker lifecycle and image | Release verification 46244319132 passed image/build/lifecycle checks and all five production browser tests, including fixture cleanup. N-1 uses Phase 7 source until a previous image tag exists. |
+| systemd lifecycle | Release verification 46244319132 passed. Real VPS/TLS remains owner-declined and unverified. |
+| Vercel + Turso + S3 | The [preview job](https://github.com/Emmraan/one-router/actions/runs/46244319132/job/141288887989) deployed and passed HTTPS HTTP smoke: Turso health, owner login, chat/message persistence, S3 upload/download/delete, encrypted archive preview and merge import, and security headers. The first upload failure reproduced locally as S3 `403 InvalidAccessKeyId`; after correcting credentials, local S3 round-trip and hosted smoke passed. Upload diagnostics distinguish request, storage rejection, and metadata errors without logging upstream payloads. See the [preview setup guide](phase-10-vercel-preview-setup.md). |
+| Runtime budgets | Latest local gate: 96,100,352 bytes (about 92 MiB) idle RSS, authenticated API p95 5.5 ms over 50 samples after 10 warmups. Release verification 46244319132 passed the Ubuntu budget job. Local bootstrap and hosted smoke readiness polling do not measure the Vercel cold-start target of <=2 s. |
+| Audit / supply chain | Current audit: zero high/critical; one moderate esbuild development-server advisory, previously accepted. Lockfile changes accompany manifests. Installed lifecycle inventory found esbuild/unrs-resolver postinstall scripts; remaining dependency entries are prepare scripts, which registry installs do not execute. The first-party CLI prepack rebuilds after release versioning. Frozen CI install passed in 46244319119. |
+| Security pass | Four high findings reproduced and fixed below (findings 1, 2, 7, and 8). Final adversarial review of the remaining checklist areas found no new high or critical issues; finding 11 is accepted as low. Latest packed and production Docker browser suites passed with connection-time DNS validation retained. Hosted smoke verified HTTPS security headers and secure session cookies. |
+| Release automation | The main-only workflow requires owner approval and successful required CI checks on the release revision. Semantic-release rebuilds and packs the versioned CLI, pushes the changelog commit and tag, and attaches the CLI as `onerouter.tgz` to the GitHub Release. npm publication requires `NPM_TOKEN`; adding it later enables publication on the next release. |
 | Provider transport compatibility | Packed browser verification reproduced provider 502s on Node 24: its bundled fetch rejected the installed Undici Agent with `invalid onRequestStart method`. Use fetch and Agent from the same installed Undici version, retaining connection-time DNS validation and manual redirects. The five browser tests failed before the fix and passed on Node 24 after it; release verification 46172971899 passed both packed and production Docker browser suites. The 692-test gate and CLI build also passed. |
-| Live providers | Owner-run only, no live network in tests. OpenAI, Anthropic, Gemini, and Ollama smoke pending. |
-| Backup/restore | Shared suite checks portable encrypted archive merge restore. Stopped whole-data-directory backup and recovery into a second instance passed locally on Node 24 and 26 and in the clean Node 24 container in release verification 46172971899: restored chat/message, attachment bytes, and decrypted provider configuration with a masked key. Owner sign-off remains pending; hosted Turso/S3 disaster recovery is unverified. |
-| Upgrade / uninstall | Existing Docker and CLI scripts cover lifecycle, preserved data, and uninstall; CI 46172971823, CLI 46172971832, and Docker/systemd release verification 46172971899 passed. Owner manual sign-off pending. |
-| Landing | Layout/preview unchanged. Copy reviewed: npm remains explicitly unavailable until the first release; no unsupported hosted-verification claim was added. Provider docs now describe the loopback-only local Ollama exception. |
+| Live providers | OpenAI, Anthropic, Gemini, and Ollama live smoke deferred by the owner. |
+| Backup/restore | Automated encrypted archive merge restore and stopped whole-data-directory recovery passed, including chat/message, attachment bytes, and masked provider configuration. Manual archive sign-off and hosted Turso/S3 disaster recovery were deferred. |
+| Upgrade / uninstall | Existing Docker and CLI scripts cover lifecycle, preserved data, and uninstall; CI 46244319119, CLI 46244319176, and Docker/systemd release verification 46244319132 passed. Manual sign-off was deferred. |
+| Landing | Installation copy and commands match the README and docs: GitHub Release tarball, with `npx` and global registry install available after npm publication. |
 
 ## Success criteria
 
@@ -32,25 +35,25 @@ Prior phase evidence is not a substitute for final release verification.
 | SC-1 | CLI smoke and browser flow passed in CI; registry install waits for publication. |
 | SC-2 | DB encryption tests and persistence smoke passed in CI. |
 | SC-3 | Web cutover E2E passed in CI. |
-| SC-4 | Four provider fixtures and gateway tests passed; owner-run live provider smoke pending. |
-| SC-5 | Vercel artifact previously verified; hosted Turso/S3 preview unverified. |
-| SC-6 | Docker volume lifecycle and production browser tests passed in release verification 46172971899. |
+| SC-4 | Four provider fixtures and gateway tests passed; live provider smoke deferred. |
+| SC-5 | Vercel/Turso/S3 preview deployed and passed hosted HTTP smoke in release verification 46244319132. |
+| SC-6 | Docker volume lifecycle and production browser tests passed in release verification 46244319132. |
 | SC-7 | Archive tests, shared-suite export/merge restore, and stopped whole-data-directory recovery passed locally and in the clean Node 24 container. |
-| SC-8 | Upload/storage fixtures and local text upload passed. Real S3 and the hosted target matrix are pending. |
+| SC-8 | Upload/storage fixtures and local text upload passed. Real S3 verified by the local and hosted text attachment round-trips. |
 | SC-9 | Enhance fixture/browser tests passed in CI. |
 | SC-10 | Chat/temp-mode tests passed in CI. |
 | SC-11 | Windows visual baselines passed in CI. |
 | SC-12 | Network O assets shipped and previously checked. |
-| SC-13 | Full local hardening gate passed with 692 tests; CI 46172971823 passed on revision c82df5c. |
+| SC-13 | Full local hardening gate passed with 692 tests; changed-file gates passed with 695 tests and CI 46244319119 passed on c9a41e9. |
 | SC-14 | Source-length/lint gate passed locally. |
 | SC-15 | CLI release configuration/readiness tested and guarded workflow added; actual release pending. |
 | SC-16 | Audit reports all severities and blocks high/critical; current audit passes. |
-| SC-17 | Minimal README/local SVG preview unchanged; build checks passed locally. |
+| SC-17 | The README retains its local SVG preview and documents all three CLI installation methods. |
 | SC-18 | Owner approved supported-major exceptions: TypeScript 7 is outside typescript-eslint's supported range (<6.1); eslint-plugin-react excludes ESLint 10; Node types follow the Node 24 target. Compatible patch/minor updates applied. Revisit when peers support the newer majors. |
-| SC-20 | Uninstall docs, CLI/package checks, and Docker/systemd lifecycle passed on revision c82df5c; owner manual sign-off pending. |
-| SC-21 | Release verification 46172971899 passed the shared HTTP suite for tarball, Docker, and systemd and the same five browser tests against packed CLI and production Docker. Fixture-server E2E passed in CI 46172971823. Hosted preview and its browser coverage remain pending. |
-| SC-22 | Docker lifecycle script retained; release verification 46172971899 passed on revision c82df5c. |
-| SC-23 | Docs build passed; 19 registered command blocks across 25 pages verified locally. |
+| SC-20 | Uninstall docs, CLI/package checks, and Docker/systemd lifecycle passed on revision c9a41e9; manual sign-off deferred. |
+| SC-21 | Release verification 46244319132 passed the shared HTTP suite on tarball, Docker, systemd, and Vercel. The same five browser tests passed on the local fixture server, packed CLI, and production Docker; hosted browser coverage deferred. |
+| SC-22 | Docker lifecycle script retained; release verification 46244319132 passed on c9a41e9. |
+| SC-23 | 20 registered command blocks across 25 pages verified locally, including the GitHub Release install. |
 
 SC-19 is post-MVP and is not a release requirement.
 
@@ -87,14 +90,10 @@ SC-19 is post-MVP and is not a release requirement.
 ## Final sign-off
 
 - Required jobs must pass for the release revision. A skipped job is not green.
-- Verification jobs are promoted to `release-verification.yml`; the scratch workflow is removed. Run them on the release revision.
-- Record the owner-run provider, backup/restore, upgrade, uninstall, and deployment outcomes without storing credentials.
-- Only after evidence and owner approval, change the status to `Status: Ready for release.`; the release workflow otherwise fails closed.
-- The owner approved fixing findings 4 to 6 and keeping supported compiler/linter majors; final verification is still required.
-- Do not merge, tag, publish, or empty PLAN/PROGRESS while release requirements remain incomplete.
-- Keep main local until the owner releases it. Only the phase branch may be pushed for CI verification.
+- The owner approved deferring hosted browser coverage, Vercel cold-start measurement, live provider smoke, manual archive/upgrade/uninstall sign-off, hosted disaster recovery, and real VPS/TLS verification. These checks remain unverified and are not release blockers.
+- GitHub Release and its tarball are required for the documented download URL. npm publication is optional and requires `NPM_TOKEN` in the release workflow.
 
-## Owner-run checks
+## Deferred owner-run checks
 
 Use a disposable deployment and provider account. Do not paste keys, session cookies, or archive passphrases into the evidence record.
 

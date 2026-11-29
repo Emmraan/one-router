@@ -32,7 +32,7 @@ export default function Home() {
       <section className="site-principles site-install" id="install">
         <h2>Run it on your machine or host it</h2>
         <dl>
-          <div><dt>npm</dt><dd><pre><code>{commands['npm-quick-start'].command}</code></pre><p>The npm package will be available with the first release. Until then, use Docker or <a href="/docs/installation/#build-from-source">build from source</a>.</p><a href="/docs/quick-start/">Read the quick start</a></dd></div>
+          <div><dt>CLI</dt><dd><pre><code>{commands['github-install'].command}</code></pre><p>Install the latest GitHub Release with Node.js 24 or newer. You can also run <code>{commands['npm-quick-start'].command}</code> once the package is published to npm.</p><a href="/docs/installation/">View installation options</a></dd></div>
           <div><dt>Docker</dt><dd><pre><code>{commands['docker-start'].command}</code></pre><p>Set up the Compose environment before starting. The data volume persists across upgrades.</p><a className="button" href="/docs/docker/">Set up Docker</a></dd></div>
           <div><dt>VPS or Vercel</dt><dd><p>Run on a VPS behind HTTPS, or deploy to Vercel with Turso.</p><div className="site-actions"><a className="button" href="/docs/vps/">Set up a VPS</a><a className="button" href={vercelDeploy}>Deploy to Vercel</a></div><a href="/docs/vercel/">Read the Vercel setup guide</a></dd></div>
         </dl>

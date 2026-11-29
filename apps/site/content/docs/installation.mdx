@@ -5,7 +5,20 @@ description: Install the CLI on Windows, macOS, or Linux, or build it from sourc
 
 ## Install the CLI
 
-Use Node.js <NodeVersion /> on Windows, macOS, or Linux. After the package is available on npm, install it globally and check the installed command:
+Use Node.js <NodeVersion /> on Windows, macOS, or Linux.
+
+### From GitHub Releases
+
+Install the latest released CLI. This works even if the package has not been published to npm:
+
+```sh verify="github-install"
+npm install -g https://github.com/Emmraan/one-router/releases/latest/download/onerouter.tgz
+one-router
+```
+
+### From npm
+
+After the package is published to npm, install it globally and check the installed command:
 
 ```sh verify="npm-install"
 npm i -g onerouter
@@ -13,6 +26,8 @@ one-router --version
 ```
 
 Both `one-router` and `onerouter` run the same CLI. On Windows, use `npx.cmd`, `npm.cmd`, and `one-router.cmd` in PowerShell if execution policy blocks the generated `.ps1` shims.
+
+See the [quick start](/docs/quick-start/) to sign in or run the published package with `npx`.
 
 ## Build from source
 
