@@ -7,12 +7,12 @@
 | Owner | Emmraan |
 | Repo | `one-router` |
 | Locked spec | `docs/prd-one-router` — `context/PRD.md` v0.7 |
-| Active plan | `context/PLAN.md` — MVP phase plan |
+| Planning template | `context/PLAN.md` |
 | Post-MVP | Section 13 |
 
 > The locked v0.7 specification is archived on the `docs/prd-one-router` branch.
-> MVP implementation is defined by `context/PLAN.md`. The MVP headings below are
-> kept as the template for the next round; Section 13 keeps the post-MVP backlog.
+> MVP shipped in v1.0.0. The headings below are kept as the template for the next
+> round; Section 13 keeps the post-MVP backlog.
 
 ---
 

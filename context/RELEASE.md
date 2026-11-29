@@ -2,7 +2,7 @@
 
 Status: Ready for release.
 
-The owner approved the first GitHub Release and the `main` push. The release workflow still requires all automated checks on the exact `main` revision.
+The owner approved the first GitHub Release and the `main` push. [v1.0.0](https://github.com/Emmraan/one-router/releases/tag/v1.0.0) shipped with `onerouter.tgz` in [Release 46250473692](https://github.com/Emmraan/one-router/actions/runs/46250473692). The [CI](https://github.com/Emmraan/one-router/actions/runs/46249954242), [CLI package](https://github.com/Emmraan/one-router/actions/runs/46249954220), and [Release verification](https://github.com/Emmraan/one-router/actions/runs/46249954218) workflows passed on release input `0d9e7c8`. The release workflow requires all automated checks on the exact `main` revision.
 
 ## Required evidence
 
@@ -15,7 +15,7 @@ Verified code revision: [`c9a41e9`](https://github.com/Emmraan/one-router/commit
 | OS conformance | CLI package 46244319176 passed Ubuntu, Windows, macOS, and Alpine. |
 | Docker lifecycle and image | Release verification 46244319132 passed image/build/lifecycle checks and all five production browser tests, including fixture cleanup. N-1 uses Phase 7 source until a previous image tag exists. |
 | systemd lifecycle | Release verification 46244319132 passed. Real VPS/TLS remains owner-declined and unverified. |
-| Vercel + Turso + S3 | The [preview job](https://github.com/Emmraan/one-router/actions/runs/46244319132/job/141288887989) deployed and passed HTTPS HTTP smoke: Turso health, owner login, chat/message persistence, S3 upload/download/delete, encrypted archive preview and merge import, and security headers. The first upload failure reproduced locally as S3 `403 InvalidAccessKeyId`; after correcting credentials, local S3 round-trip and hosted smoke passed. Upload diagnostics distinguish request, storage rejection, and metadata errors without logging upstream payloads. See the [preview setup guide](phase-10-vercel-preview-setup.md). |
+| Vercel + Turso + S3 | The [preview job](https://github.com/Emmraan/one-router/actions/runs/46244319132/job/141288887989) deployed and passed HTTPS HTTP smoke: Turso health, owner login, chat/message persistence, S3 upload/download/delete, encrypted archive preview and merge import, and security headers. The first upload failure reproduced locally as S3 `403 InvalidAccessKeyId`; after correcting credentials, local S3 round-trip and hosted smoke passed. Upload diagnostics distinguish request, storage rejection, and metadata errors without logging upstream payloads. See the [preview setup guide](vercel-preview-setup.md). |
 | Runtime budgets | Latest local gate: 96,100,352 bytes (about 92 MiB) idle RSS, authenticated API p95 5.5 ms over 50 samples after 10 warmups. Release verification 46244319132 passed the Ubuntu budget job. Local bootstrap and hosted smoke readiness polling do not measure the Vercel cold-start target of <=2 s. |
 | Audit / supply chain | Current audit: zero high/critical; one moderate esbuild development-server advisory, previously accepted. Lockfile changes accompany manifests. Installed lifecycle inventory found esbuild/unrs-resolver postinstall scripts; remaining dependency entries are prepare scripts, which registry installs do not execute. The first-party CLI prepack rebuilds after release versioning. Frozen CI install passed in 46244319119. |
 | Security pass | Four high findings reproduced and fixed below (findings 1, 2, 7, and 8). Final adversarial review of the remaining checklist areas found no new high or critical issues; finding 11 is accepted as low. Latest packed and production Docker browser suites passed with connection-time DNS validation retained. Hosted smoke verified HTTPS security headers and secure session cookies. |
@@ -46,7 +46,7 @@ Prior phase evidence is not a substitute for final release verification.
 | SC-12 | Network O assets shipped and previously checked. |
 | SC-13 | Full local hardening gate passed with 692 tests; changed-file gates passed with 695 tests and CI 46244319119 passed on c9a41e9. |
 | SC-14 | Source-length/lint gate passed locally. |
-| SC-15 | CLI release configuration/readiness tested and guarded workflow added; actual release pending. |
+| SC-15 | The guarded workflow published the GitHub v1.0.0 release and CLI tarball; registry publication remains optional. |
 | SC-16 | Audit reports all severities and blocks high/critical; current audit passes. |
 | SC-17 | The README retains its local SVG preview and documents all three CLI installation methods. |
 | SC-18 | Owner approved supported-major exceptions: TypeScript 7 is outside typescript-eslint's supported range (<6.1); eslint-plugin-react excludes ESLint 10; Node types follow the Node 24 target. Compatible patch/minor updates applied. Revisit when peers support the newer majors. |
