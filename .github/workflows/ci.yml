@@ -1,25 +1,56 @@
-name: CI
+name: CI checks
 
 on:
   push:
-    branches:
-      - main
-      - 'phase-*'
-      - 'feat-*'
+    branches: [main]
+    paths: &ci-paths
+      - 'apps/**'
+      - 'packages/**'
+      - 'scripts/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/release.yml'
+      - '.npmrc'
+      - '.nvmrc'
+      - 'eslint.config.mjs'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'release.config.mjs'
+      - 'tsconfig*.json'
+      - 'turbo.json'
+      - 'vitest.config.ts'
   pull_request:
     branches:
       - main
+    paths: *ci-paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.scope.outputs.checks }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: scope
+        run: node scripts/ci-scope.mjs
+
   quality:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).full_ci || join(fromJSON(needs.changes.outputs.checks).quality_paths) != ''
     name: Quality (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -27,14 +58,13 @@ jobs:
       fail-fast: false
       matrix:
         node: [24, 26]
+    env:
+      FULL_CI: ${{ fromJSON(needs.changes.outputs.checks).full_ci }}
+      CHECKED_PATHS: ${{ join(fromJSON(needs.changes.outputs.checks).quality_paths, ' ') }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
 
       - uses: actions/setup-node@v4
         with:
@@ -45,22 +75,91 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Lint
-        run: node scripts/ci-run.mjs pnpm lint
+        run: |
+          if [[ "$FULL_CI" == true ]]; then
+            node scripts/ci-run.mjs pnpm lint
+          else
+            read -ra paths <<< "$CHECKED_PATHS"
+            if [[ " $CHECKED_PATHS " == *" scripts "* ]]; then
+              paths+=(release.config.mjs)
+            fi
+            node scripts/ci-run.mjs pnpm exec eslint "${paths[@]}"
+          fi
 
       - name: Typecheck
-        run: node scripts/ci-run.mjs pnpm typecheck
+        run: |
+          if [[ "$FULL_CI" == true ]]; then
+            node scripts/ci-run.mjs pnpm typecheck
+          else
+            read -ra paths <<< "$CHECKED_PATHS"
+            filters=()
+            for path in "${paths[@]}"; do
+              if [[ "$path" == scripts ]]; then
+                node scripts/ci-run.mjs pnpm exec tsc -p tsconfig.json --noEmit
+              else
+                filters+=("--filter=./$path")
+              fi
+            done
+            if (( ${#filters[@]} )); then
+              node scripts/ci-run.mjs pnpm exec turbo run typecheck "${filters[@]}"
+            fi
+          fi
 
       - name: Test
-        run: node scripts/ci-run.mjs pnpm test
+        run: |
+          if [[ "$FULL_CI" == true ]]; then
+            node scripts/ci-run.mjs pnpm test
+          else
+            read -ra paths <<< "$CHECKED_PATHS"
+            node scripts/ci-run.mjs pnpm test --passWithNoTests "${paths[@]}"
+          fi
 
       - name: Build
+        if: fromJSON(needs.changes.outputs.checks).full_ci
         run: node scripts/ci-run.mjs pnpm build
+
+      - name: Budget
+        if: fromJSON(needs.changes.outputs.checks).full_ci
+        run: node scripts/ci-run.mjs pnpm budget
+
+      - name: Audit gate
+        if: fromJSON(needs.changes.outputs.checks).full_ci
+        run: node scripts/ci-run.mjs pnpm audit:gate
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs-node-${{ matrix.node }}
+          path: .ci-logs
+          if-no-files-found: ignore
+
+  docs:
+    name: Docs
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec eslint apps/site scripts/docs-check.mjs scripts/docs-command.mjs
+      - run: pnpm --filter @one-router/site typecheck
+      - run: pnpm test scripts/docs-check.test.ts
+      - run: pnpm --filter @one-router/site build
 
       - name: Documentation commands, links and anchors
         run: pnpm docs:check
 
       - name: Docs development commands
-        if: matrix.node == 24
+        if: fromJSON(needs.changes.outputs.checks).full_ci
         shell: bash
         run: |
           doc_command() { node scripts/docs-command.mjs "$1"; }
@@ -78,23 +177,20 @@ jobs:
           grep -q 'Overview' "$RUNNER_TEMP/docs.html"
           kill "$dev_pid" 2>/dev/null || true
           wait "$dev_pid" || true
+          mkdir -p .ci-logs
           bash -ec "$(doc_command dev-gates)" 2>&1 | tee .ci-logs/docs-changed-gates.log
-
-      - name: Budget
-        run: node scripts/ci-run.mjs pnpm budget
-
-      - name: Audit gate
-        run: node scripts/ci-run.mjs pnpm audit:gate
 
       - name: Upload failure logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: ci-logs-node-${{ matrix.node }}
+          name: docs-logs
           path: .ci-logs
           if-no-files-found: ignore
 
   integration:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).integration
     name: Integration (temp libSQL)
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -102,8 +198,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
 
       - uses: actions/setup-node@v4
         with:
@@ -125,6 +219,8 @@ jobs:
           if-no-files-found: ignore
 
   e2e-local:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).e2e
     name: E2E (static export + Hono)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -132,8 +228,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
 
       - uses: actions/setup-node@v4
         with:
@@ -147,7 +241,7 @@ jobs:
         run: pnpm --filter @one-router/web exec playwright install --with-deps chromium
 
       - name: Build static export
-        run: node scripts/ci-run.mjs pnpm build
+        run: node scripts/ci-run.mjs pnpm --filter @one-router/web build
 
       - name: E2E
         run: node scripts/ci-run.mjs pnpm --filter @one-router/web e2e
@@ -163,36 +257,41 @@ jobs:
           if-no-files-found: ignore
 
   budget-web:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).budget
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm --filter @one-router/web build
       - run: pnpm budget
 
   visual:
+    needs: changes
+    if: fromJSON(needs.changes.outputs.checks).visual != ''
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      VISUAL_SCOPE: ${{ fromJSON(needs.changes.outputs.checks).visual }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @one-router/web exec playwright install chromium
-      - run: pnpm build
+      - if: env.VISUAL_SCOPE != 'site'
+        run: pnpm --filter @one-router/web build
+      - if: env.VISUAL_SCOPE != 'workspace'
+        run: pnpm --filter @one-router/site build
       - run: pnpm test:visual
       - uses: actions/upload-artifact@v4
         if: failure()

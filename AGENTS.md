@@ -220,7 +220,7 @@ may be accepted as a known limitation with a written reason.
 
 ### Repo quirks
 
-- Package manager is pnpm (v10.33.2). Never use npm or yarn.
+- Use the pnpm version pinned in `package.json`. Never use npm or yarn.
 - Tailwind CSS v4 is CSS-native via `app/globals.css`. Use `@theme` directives,
   not a JS config.
 - ESLint uses flat config (`eslint.config.mjs`); a legacy `.eslintrc.json` also

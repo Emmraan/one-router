@@ -2,9 +2,27 @@ name: CLI package
 
 on:
   push:
-    branches: [main, 'phase-*', 'feat-*']
+    branches: [main]
+    paths: &cli-paths
+      - '.github/workflows/cli.yml'
+      - '.npmrc'
+      - '.nvmrc'
+      - 'LICENSE'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - 'turbo.json'
+      - 'apps/web/**'
+      - '!apps/web/e2e/**'
+      - '!apps/web/playwright*.ts'
+      - 'packages/**'
+      - '!**/*.test.ts'
+      - 'scripts/cli-smoke.mjs'
+      - 'scripts/docs-commands.json'
   pull_request:
     branches: [main]
+    paths: *cli-paths
   workflow_dispatch:
 
 permissions:
@@ -18,15 +36,17 @@ jobs:
   pack:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      pnpm-version: ${{ steps.pnpm.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.33.2
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
+      - id: pnpm
+        run: echo "version=$(pnpm --version)" >> "$GITHUB_OUTPUT"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec turbo run build --filter=onerouter
       - name: Pack and enforce the 5 MB limit
@@ -53,7 +73,7 @@ jobs:
     steps:
       - uses: pnpm/action-setup@v4
         with:
-          version: 10.33.2
+          version: ${{ needs.pack.outputs.pnpm-version }}
           standalone: true
       - uses: actions/setup-node@v4
         with:
@@ -88,14 +108,16 @@ jobs:
           name: onerouter-tarball
           path: ${{ runner.temp }}/cli-pack
       - name: Install and verify with only the tarball and smoke runner
+        env:
+          PNPM_VERSION: ${{ needs.pack.outputs.pnpm-version }}
         run: |
-          docker run --rm \
+          docker run --rm -e PNPM_VERSION \
             --mount "type=bind,src=$RUNNER_TEMP/cli-pack,dst=/artifact,readonly" \
             node:24-alpine sh -ec '
               mkdir /tmp/cli
               cd /tmp/cli
-              corepack pnpm@10.33.2 add /artifact/*.tgz
-              corepack pnpm@10.33.2 exec one-router --help
-              corepack pnpm@10.33.2 exec onerouter --version
+              corepack "pnpm@$PNPM_VERSION" add /artifact/*.tgz
+              corepack "pnpm@$PNPM_VERSION" exec one-router --help
+              corepack "pnpm@$PNPM_VERSION" exec onerouter --version
               node /artifact/cli-smoke.mjs
             '

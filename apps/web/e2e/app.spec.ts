@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { expect, test } from '@playwright/test';
 
 const INITIAL_PASSWORD = 'correct horse battery staple';
@@ -72,7 +73,14 @@ test('owner bootstrap through logout on the static export', async ({ page }, tes
   });
 
   await test.step('logout revokes the session', async () => {
+    // Keep the session live long enough to expose navigation before revocation.
+    await page.route('**/api/auth/logout', async (route) => {
+      await delay(500);
+      await route.continue();
+    }, { times: 1 });
+    const logoutResponse = page.waitForResponse('**/api/auth/logout', { timeout: 10_000 });
     await page.locator('#logout-button').click();
+    expect((await logoutResponse).status()).toBe(200);
     await expect(page).toHaveURL(/\/login\/?$/);
 
     const unauthorized = await page.request.get('/api/chats');

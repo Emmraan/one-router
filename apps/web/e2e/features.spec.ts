@@ -211,11 +211,13 @@ test('upload recovery, editing, regeneration, export and stopping remain usable'
   await composer.fill('Edit this message');
   await composer.press('Enter');
   await expect(page.locator('.message-row.assistant .message-content')).toContainText('Fixture reply.');
+  // The response can be visible before the assistant message has been saved.
+  await expect(page.getByRole('button', { name: 'Submit', exact: true })).toBeVisible();
   await page.locator('.message-row.user').hover();
   await page.locator('.message-row.user').getByRole('button', { name: 'Edit', exact: true }).click();
   const editor = page.getByRole('textbox', { name: 'Edit message', exact: true });
   await editor.fill('Edited message');
-  await Promise.all([page.waitForResponse((response) => new URL(response.url()).pathname === '/api/chat'), editor.press('Control+Enter')]);
+  await Promise.all([page.waitForResponse((response) => new URL(response.url()).pathname === '/api/chat', { timeout: 10_000 }), editor.press('Control+Enter')]);
   await expect(page.locator('.message-row.user .message-content')).toContainText('Edited message');
   await expect(page.getByRole('button', { name: 'Stop response' })).toHaveCount(0);
   await page.locator('.message-row.assistant').hover();
