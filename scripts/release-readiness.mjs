@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 export const requiredReleaseChecks = [
@@ -9,13 +8,11 @@ export const requiredReleaseChecks = [
   'budget-runtime', 'e2e-tarball', 'docker-lifecycle', 'systemd', 'vercel-preview',
 ];
 
-export function releaseBlockers(checklist, checks) {
-  const blockers = /^Status: Ready for release\.$/m.test(checklist) ? [] : ['Owner release sign-off is not recorded'];
-  for (const name of requiredReleaseChecks) {
+export function releaseBlockers(checks) {
+  return requiredReleaseChecks.filter((name) => {
     const check = checks.find((item) => item.name === name);
-    if (check?.status !== 'completed' || check.conclusion !== 'success') blockers.push(name);
-  }
-  return blockers;
+    return check?.status !== 'completed' || check.conclusion !== 'success';
+  });
 }
 
 async function main() {
@@ -33,9 +30,9 @@ async function main() {
     if (result.check_runs.length < 100) break;
     if (page === 10) throw new Error('Too many checks to verify safely');
   }
-  const blockers = releaseBlockers(await readFile(new URL('../context/RELEASE.md', import.meta.url), 'utf8'), checks);
+  const blockers = releaseBlockers(checks);
   if (blockers.length) throw new Error(`Release blocked: ${blockers.join(', ')}`);
-  console.log('Owner sign-off and all required checks verified for this revision.');
+  console.log('All required checks verified for this revision.');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -305,4 +305,4 @@ docker/      Dockerfile and compose for v1; prebuilt image and installer are pos
 
 - `context/PRD.md` — product spec, v0.5.
 - `.agents/skills/one-router/SKILL.md` — project skill index.
-- `context/logo-concepts/` — approved Network O direction and earlier concepts.
+- `packages/ui/assets/brand/mark.svg` — brand source for the shared app and site icons.
